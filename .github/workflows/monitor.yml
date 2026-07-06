@@ -1,0 +1,35 @@
+name: Job Monitor
+
+on:
+  schedule:
+    # UTC时间 10:00 即北京时间 18:00
+    - cron: '0 10 * * *'
+  workflow_dispatch:   # 允许手动触发测试
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+        
+      - name: Run monitor
+        env:
+          SENDKEY: ${{ secrets.SENDKEY }}
+        run: python monitor.py
+        
+      - name: Commit sent links if changed
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add sent_links.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update sent links [skip ci]"
+          git push
